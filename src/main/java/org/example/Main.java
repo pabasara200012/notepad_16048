@@ -3,116 +3,146 @@ package org.example;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import javax.swing.border.EmptyBorder;
+import java.io.*;
 
-
-public class Main extends JFrame {
+public class Notepad extends JFrame {
     private JTextArea textArea;
+    private File currentFile;
 
-    public Main() {
-        //  Frame Setup
-        setTitle("Notepad");
-        setSize(800, 600);
+    public Notepad() {
+        setTitle("Simple Notepad");
+        setSize(600, 400);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
 
-        //  Text Area with Scroll
+        // Text Area
+
         textArea = new JTextArea();
         textArea.setFont(new Font("Monospaced", Font.PLAIN, 14));
-        JScrollPane scrollPane = new JScrollPane(textArea);
-        add(scrollPane);
+        add(new JScrollPane(textArea), BorderLayout.CENTER);
 
-        // Menu Bar
+        //  Menu Bar
+
         JMenuBar menuBar = new JMenuBar();
         setJMenuBar(menuBar);
 
-        //  Edit Menu
+        // File Menu
+
+        JMenu fileMenu = new JMenu("File");
+        JMenuItem newItem = new JMenuItem("New");
+        newItem.addActionListener(e -> newFile());
+        JMenuItem openItem = new JMenuItem("Open");
+        openItem.addActionListener(e -> openFile());
+        JMenuItem saveItem = new JMenuItem("Save");
+        saveItem.addActionListener(e -> saveFile());
+        JMenuItem exitItem = new JMenuItem("Exit");
+        exitItem.addActionListener(e -> System.exit(0));
+        fileMenu.add(newItem);
+        fileMenu.add(openItem);
+        fileMenu.add(saveItem);
+        fileMenu.add(exitItem);
+
+        // Edit Menu
+
         JMenu editMenu = new JMenu("Edit");
-        menuBar.add(editMenu);
-
-        // Cut
         JMenuItem cutItem = new JMenuItem("Cut");
-        cutItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_X, InputEvent.CTRL_DOWN_MASK));
-        cutItem.addActionListener(e -> textArea.cut()); // event handling
-        editMenu.add(cutItem);
-
-        // Copy
+        cutItem.addActionListener(e -> textArea.cut());
         JMenuItem copyItem = new JMenuItem("Copy");
-        copyItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_C, InputEvent.CTRL_DOWN_MASK));
         copyItem.addActionListener(e -> textArea.copy());
-        editMenu.add(copyItem);
-
-        // Paste
         JMenuItem pasteItem = new JMenuItem("Paste");
-        pasteItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK));
         pasteItem.addActionListener(e -> textArea.paste());
+        editMenu.add(cutItem);
+        editMenu.add(copyItem);
         editMenu.add(pasteItem);
 
-        //  Help Menu
-        JMenu helpMenu = new JMenu("Help");
-        menuBar.add(helpMenu);
+        // Format Menu
 
+        JMenu formatMenu = new JMenu("Format");
+        JMenuItem fontItem = new JMenuItem("Font");
+        fontItem.addActionListener(e -> changeFont());
+        JMenuItem colorItem = new JMenuItem("Color");
+        colorItem.addActionListener(e -> changeColor());
+        formatMenu.add(fontItem);
+        formatMenu.add(colorItem);
+
+        //  Help Menu
+
+        JMenu helpMenu = new JMenu("Help");
         JMenuItem aboutItem = new JMenuItem("About");
-        aboutItem.addActionListener(e -> showAboutDialog());
+        aboutItem.addActionListener(e -> showAbout());
         helpMenu.add(aboutItem);
 
-        // Format Menu (Optional Features)
-        JMenu formatMenu = new JMenu("Format");
+        // Add menus to bar
+
+        menuBar.add(fileMenu);
+        menuBar.add(editMenu);
         menuBar.add(formatMenu);
-
-        JMenuItem fontItem = new JMenuItem("Font...");
-        fontItem.addActionListener(e -> showFontChooser());
-        formatMenu.add(fontItem);
-
-        JMenuItem colorItem = new JMenuItem("Color...");
-        colorItem.addActionListener(e -> showColorChooser());
-        formatMenu.add(colorItem);
+        menuBar.add(helpMenu);
     }
 
-    private void showAboutDialog() {
-        JDialog aboutDialog = new JDialog(this, "About Notepad", true);
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(new EmptyBorder(20, 20, 20, 20));
+    //  File Operations
 
-        JLabel label = new JLabel("<html><center>Simple Notepad<br><br>" +
-                "Created by: WAS Pabasara <br>" +
-                "ID: S_16048</center></html>");
-        label.setHorizontalAlignment(JLabel.CENTER);
-        panel.add(label, BorderLayout.CENTER);
-
-        JButton closeButton = new JButton("Close");
-        closeButton.addActionListener(e -> aboutDialog.dispose());
-
-        JPanel buttonPanel = new JPanel();
-        buttonPanel.add(closeButton);
-        panel.add(buttonPanel, BorderLayout.SOUTH);
-
-        aboutDialog.add(panel);
-        aboutDialog.setSize(300, 200);
-        aboutDialog.setLocationRelativeTo(this);
-        aboutDialog.setVisible(true);
+    private void newFile() {
+        textArea.setText("");
+        setTitle("Untitled - Notepad");
+        currentFile = null;
     }
 
-
-    private void showFontChooser() {
-        JFontChooser fontChooser = new JFontChooser();
-        int result = fontChooser.showDialog(this);
-        if (result == JFontChooser.OK_OPTION) {
-            textArea.setFont(fontChooser.getSelectedFont());
+    private void openFile() {
+        JFileChooser chooser = new JFileChooser();
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(chooser.getSelectedFile()))) {
+                textArea.read(reader, null);
+                currentFile = chooser.getSelectedFile();
+                setTitle(currentFile.getName() + " - Notepad");
+            } catch (IOException e) {
+                JOptionPane.showMessageDialog(this, "Error opening file");
+            }
         }
     }
 
+    private void saveFile() {
+        if (currentFile == null) {
+            JFileChooser chooser = new JFileChooser();
+            if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+                currentFile = chooser.getSelectedFile();
+            }
+        }
+        if (currentFile != null) {
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter(currentFile))) {
+                textArea.write(writer);
+                setTitle(currentFile.getName() + " - Notepad");
+            } catch (IOException e) {
+                JOptionPane.showMessageDialog(this, "Error saving file");
+            }
+        }
+    }
 
-    private void showColorChooser() {
+    // Format Options
+
+    private void changeFont() {
+        String fontName = JOptionPane.showInputDialog(this, "Enter font name:", "Monospaced");
+        if (fontName != null && !fontName.isEmpty()) {
+            textArea.setFont(new Font(fontName, Font.PLAIN, 14));
+        }
+    }
+
+    private void changeColor() {
         Color color = JColorChooser.showDialog(this, "Choose Text Color", textArea.getForeground());
-        if (color != null) {
-            textArea.setForeground(color);
-        }
+        if (color != null) textArea.setForeground(color);
     }
+
+    // Help About
+
+    private void showAbout() {
+        JOptionPane.showMessageDialog(this,
+                "Simple Notepad\n\nCreated by: Yasara\nID: S17012",
+                "About", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    // Main Method
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            Main notepad = new Main();
-            notepad.setVisible(true);
-        });
+        SwingUtilities.invokeLater(() -> new Notepad().setVisible(true));
     }
 }
